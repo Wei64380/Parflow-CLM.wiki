@@ -59,3 +59,43 @@
 1. pfset Geom.domain.Patches             "x-lower x-upper y-lower y-upper z-lower z-upper"
 
 1. #-----------------------------------------------------------------------------
+# Domain
+#-----------------------------------------------------------------------------
+pfset Domain.GeomName                     "domain"
+
+pfundist $runname
+pfundist $runname.out.manning.pfb
+set mask                 [pfload $runname.out.mask.pfb]
+set slope_x              [pfload LW.slopex.pfb]
+set slope_y              [pfload LW.slopey.pfb]
+set top                  [Parflow::pfcomputetop $mask]
+set bottom               [Parflow::pfcomputebottom $mask]
+set silonamemask         [format "%s.mask.silo" $runname]
+set silonameslopex       [format "%s.xslope.silo" $runname]
+set silonameslopey       [format "%s.yslope.silo" $runname]
+pfsave $mask -silo $silonamemask
+pfsave $slope_x -silo $silonameslopex
+pfsave $slope_y -silo $silonameslopey
+
+set runnumb 73
+set verbose 1
+
+for {set i 1} {$i <= $runnumb} {incr i*5} {
+
+set pfbnamesaturation [format "%s.out.satur.%05d.pfb" $runname $i]
+set silonamesaturation [format "%s.out.satur.%05d.silo" $runname $i]
+set topsilonamesaturation [format "%s.out.satur.top.%05d.silo" $runname $i]
+set bottomsilonamesaturation [format "%s.out.satur.bottom.%05d.silo" $runname $i]
+set toptextsaturation [format "%s.out.satur.top.%05d.txt" $runname $i]
+set bottomtextsaturation [format "%s.out.satur.bottom.%05d.txt" $runname $i]
+
+set saturation [pfload $pfbnamesaturation]
+pfsave $saturation -silo $silonamesaturation
+
+set top_saturation [Parflow::pfextracttop $top $saturation]
+set bottom_saturation [Parflow::pfcomputebottom $bottom $saturation]
+pfsave $top_saturation -silo  $topsilonamesaturation
+pfsave $bottom_saturation -silo $bottomsilonamesaturation
+pfsave $top_saturation -sa $toptextsaturation
+pfsave $bottom_saturation -sa $bottomtextsaturation
+}
